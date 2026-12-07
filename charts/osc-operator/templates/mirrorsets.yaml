@@ -1,4 +1,24 @@
-{{- if .Values.dev.createMirrorSets }}
+{{- if and .Values.dev.enabled .Values.dev.createMirrorSets }}
+{{- /*
+  Derive the Quay repository suffix from the FBC image.
+
+  Konflux publishes versioned images to per-minor repositories such as
+  osc-operator-bundle-v1-14, while the non-versioned repositories only track
+  the latest release. When dev.image points at a versioned FBC repository, the
+  same "-vN-M" suffix must be appended to every mirror, otherwise the mirrors
+  miss the digests referenced by that FBC and OLM lands in ImagePullBackOff.
+
+  The suffix is taken from the repository name in dev.image (tag/digest and
+  scheme are stripped first). Non-versioned FBCs yield an empty suffix, which
+  preserves the previous behavior.
+*/}}
+{{- $mirrorRepoSuffix := "" }}
+{{- with .Values.dev.image }}
+  {{- $ref := . | trimPrefix "https://" | trimPrefix "http://" }}
+  {{- $repo := regexReplaceAll "(@sha256:[^/@]+|:[^/:@]+)$" $ref "" }}
+  {{- $name := regexReplaceAll "^.*/" $repo "" }}
+  {{- $mirrorRepoSuffix = regexFind "-v[0-9]+-[0-9]+$" $name }}
+{{- end }}
 apiVersion: config.openshift.io/v1
 kind: ImageTagMirrorSet
 metadata:
@@ -8,32 +28,47 @@ metadata:
 spec:
     imageTagMirrors:
     - mirrors:
-      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-monitor
+      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-monitor{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-monitor-rhel9
     - mirrors:
-      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa
+      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-daemonset{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-daemonset-rhel9
+    - mirrors:
+      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-cloud-api-adaptor-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa-webhook
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa-webhook{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-cloud-api-adaptor-webhook-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-builder
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-builder{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-podvm-builder-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-podvm-payload-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-rhel9-operator
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-must-gather
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-must-gather{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-must-gather-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator-bundle
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-storage-helper{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-storage-helper
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-console-plugin{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-console-plugin-rhel9
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/coco-console-plugin{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/coco-console-plugin-rhel9
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator-bundle{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-operator-bundle
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-dm-verity-image
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-dm-verity-image{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-dm-verity-image
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-dm-verity-image-s390x{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-dm-verity-image-s390x-rhel9
 ---
 apiVersion: config.openshift.io/v1
 kind: ImageDigestMirrorSet
@@ -44,30 +79,45 @@ metadata:
 spec:
    imageDigestMirrors:
     - mirrors:
-      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-monitor
+      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-monitor{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-monitor-rhel9
     - mirrors:
-      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa
+      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-daemonset{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-daemonset-rhel9
+    - mirrors:
+      - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-cloud-api-adaptor-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa-webhook
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-caa-webhook{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-cloud-api-adaptor-webhook-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-builder
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-builder{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-podvm-builder-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-podvm-payload-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-rhel9-operator
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-must-gather
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-must-gather{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-must-gather-rhel9
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator-bundle
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-storage-helper{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-storage-helper
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-console-plugin{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-console-plugin-rhel9
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/coco-console-plugin{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/coco-console-plugin-rhel9
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-operator-bundle{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-operator-bundle
     - mirrors:
-        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-dm-verity-image
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-dm-verity-image{{ $mirrorRepoSuffix }}
       source: registry.redhat.io/openshift-sandboxed-containers/osc-dm-verity-image
+    - mirrors:
+        - quay.io/redhat-user-workloads/ose-osc-tenant/osc-dm-verity-image-s390x{{ $mirrorRepoSuffix }}
+      source: registry.redhat.io/openshift-sandboxed-containers/osc-dm-verity-image-s390x-rhel9
 {{- end }}

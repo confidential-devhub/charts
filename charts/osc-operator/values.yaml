@@ -13,6 +13,11 @@ dev:
   # the same sources (e.g. CI restricted-network/disconnected workflows
   # mirroring to a local registry instead of quay.io), to avoid conflicting
   # mirror rules. Has no effect when dev.enabled is false.
+  #
+  # When dev.image points at a versioned FBC repository (e.g.
+  # osc-test-fbc-v1-14), the "-vN-M" suffix is derived from that repository
+  # name and appended to every mirror, so the mirrors resolve to the
+  # versioned repos that hold the images for that FBC.
   createMirrorSets: true
 
   # Only used for development purposes, not for production.
