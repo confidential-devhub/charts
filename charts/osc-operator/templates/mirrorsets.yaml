@@ -11,6 +11,10 @@
   The suffix is taken from the repository name in dev.image (tag/digest and
   scheme are stripped first). Non-versioned FBCs yield an empty suffix, which
   preserves the previous behavior.
+
+  The .tekton configuration in the operator repository remains the source of
+  truth for these mirror sets; Konflux and Conforma consume it. Keep this
+  template in sync when that configuration changes.
 */}}
 {{- $mirrorRepoSuffix := "" }}
 {{- with .Values.dev.image }}
