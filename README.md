@@ -21,6 +21,15 @@ Helm charts for deploying confidential computing operators and workloads on Kube
 - **osc-operator**: Deploys the OSC operator via OLM
 - **osc-operands**: Deploys OSC runtime configuration
 
+## Why charts
+
+These charts are the standard way this team installs the operators, not just a developer convenience: CI clones them directly (see `install-osc-operator`), so the same templates are used by developers and CI. Helm is kept because upstream has moved to charts (the CoCo operator, Trustee, and CoCo Validated Patterns all ship them), and it does not conflict with OLM, since the chart only creates the Subscription/ClusterExtension and the CRs.
+
+## Mirror sets
+
+> [!WARNING]
+> Installing from a versioned dev catalog (e.g. `osc-test-fbc-v1-14`) applies image mirror sets, which trigger a rolling reboot of all cluster nodes. If you see `manifest unknown` in the bundle-unpack pod, check that `dev.createMirrorSets` is enabled.
+
 ## Installation
 
 > [!NOTE]

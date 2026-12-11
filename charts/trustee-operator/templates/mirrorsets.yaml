@@ -1,4 +1,9 @@
 {{- if and .Values.dev.enabled .Values.dev.createMirrorSets }}
+{{- /*
+  The .tekton configuration in the trustee repository remains the source of
+  truth for these mirror sets; Konflux and Conforma consume it. Keep this
+  template in sync when that configuration changes.
+*/}}
 apiVersion: config.openshift.io/v1
 kind: ImageTagMirrorSet
 metadata:
